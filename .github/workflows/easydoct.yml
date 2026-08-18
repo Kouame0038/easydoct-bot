@@ -1,0 +1,44 @@
+name: Surveillance Easydoct
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: easydoct-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PATIENT_BIRTH_DATE: ${{ secrets.PATIENT_BIRTH_DATE }}
+      CUTOFF_DATE: "15/09/2026"
+      CHECK_INTERVAL_MINUTES: "20"
+      RUN_ONCE: "true"
+
+    steps:
+      - name: Télécharger le bot
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Vérifier les créneaux
+        run: python easydoct
